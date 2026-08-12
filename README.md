@@ -91,12 +91,15 @@ All commands live under the `/makethisbetter` namespace:
 
 ```
 /makethisbetter setup       Install CLI, authenticate, configure and install the widget
+/makethisbetter update      Update an existing widget config against the current SDK options
 /makethisbetter login       Log in via email OTP
 /makethisbetter signup      Create account (same as login — find-or-create)
 /makethisbetter setup-auth  Set up identity verification (JWT signing)
 ```
 
 `/makethisbetter setup` is the entry point — the whole flow runs in your terminal, no dashboard visit needed. It installs the CLI if needed, logs in via email OTP, resolves your project (listing or creating one through the API — the project key comes back in the response), then runs a guided widget configuration interview: the agent infers `locale`, `theme`, `position`, button wording, identity options, and available semantic brand colors from your codebase. The single configuration confirmation offers `brandColors` only when all four roles already exist and never invents or silently applies colors. The agent asks at most two questions and writes the final `MakeThisBetter.init({...})` into your code. Config is stored at `~/.makethisbetter/config.json`.
+
+`/makethisbetter update` is for projects that already call `MakeThisBetter.init({...})`. It locates the existing init call, compares the configured options against the current SDK option list, infers recommendations for any new options from your codebase, confirms with you, and applies the changes. It also checks the installed widget version. Run `setup` instead when there is no init call yet.
 
 `/makethisbetter setup-auth` walks you through adding identity verification. An account admin stores the Signing Secret directly in the host application's server-side secret manager; the agent never puts it in browser code or chat. The skill detects Rails, Express, Next.js, or Python, generates short-lived JWTs with `sub`, `exp`, and the available `email`/`name` claims, and recommends `userTokenFn` so the Widget fetches a fresh token before each request.
 
@@ -119,14 +122,16 @@ makethisbetter project create <name> --handle <handle> --domain example.com     
 #### List feedback
 
 ```
+/makethisbetter
 /makethisbetter list
+/makethisbetter list --archived
 /makethisbetter list --status received
 /makethisbetter list --label Safari
 /makethisbetter list --priority critical
 /makethisbetter list --sort priority
 ```
 
-Shows a table of feedback items. Your agent can scan it and decide what to work on.
+Shows a table of feedback items. Your agent can scan it and decide what to work on. Calling `/makethisbetter` with no argument does the same thing as `list`.
 
 #### Pick and start working
 
@@ -149,6 +154,25 @@ This is the power command. It:
 
 Decline closes as not planned without notifying the Reporter. Duplicate must
 name the same-Project Canonical Feedback and starts the duplicate update flow.
+
+#### Respond to the Reporter
+
+```
+/makethisbetter respond acme/FB-1 --body-file reply.md
+```
+
+Sends the final user-confirmed text to the Reporter and closes the Feedback.
+
+#### Archive, restore, reopen
+
+```
+/makethisbetter archive acme/FB-4
+/makethisbetter restore acme/FB-4
+/makethisbetter reopen acme/FB-1
+```
+
+Archive takes one Unclaimed Feedback off the board; restore puts it back.
+Reopen returns a wrongly closed Feedback to `received`.
 
 #### Ready and release
 
